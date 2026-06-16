@@ -1,0 +1,672 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动提示词优化系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="password"],
+        .form-group input[type="number"],
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .file-upload {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9ff;
+        }
+
+        .file-upload:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+        }
+
+        .file-upload input[type="file"] {
+            display: none;
+        }
+
+        .file-upload-icon {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+
+        .file-upload-text {
+            color: #666;
+            margin-bottom: 10px;
+        }
+
+        .file-upload-filename {
+            color: #667eea;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-download {
+            background: #10b981;
+            color: white;
+            margin: 5px;
+        }
+
+        .btn-download:hover {
+            background: #059669;
+        }
+
+        .progress-section {
+            display: none;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-bar-container {
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            height: 30px;
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .status-message {
+            background: #f0f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+        }
+
+        .status-message.error {
+            background: #fef2f2;
+            border-left-color: #ef4444;
+            color: #991b1b;
+        }
+
+        .status-message.success {
+            background: #f0fdf4;
+            border-left-color: #10b981;
+            color: #065f46;
+        }
+
+        .iteration-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .info-box {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .info-box-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .info-box-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .history-table th {
+            background: #f8f9ff;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .history-table tr:hover {
+            background: #f8f9ff;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .badge-optimized {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-max {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .results-section {
+            display: none;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .download-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .help-text {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 自动提示词优化系统</h1>
+            <p>智能迭代优化，自动评估效果，一键生成最佳 System Prompt</p>
+        </div>
+
+        <!-- 配置表单 -->
+        <div class="card" id="configCard">
+            <h2>📝 基础配置</h2>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>API Base URL *</label>
+                    <input type="text" id="base_url" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" value="https://dashscope.aliyuncs.com/compatible-mode/v1">
+                    <div class="help-text">支持所有 OpenAI 兼容接口</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>API Key *</label>
+                    <input type="password" id="api_key" placeholder="sk-...">
+                </div>
+                
+                <div class="form-group">
+                    <label>模型名称 *</label>
+                    <input type="text" id="model" placeholder="qwen-plus" value="qwen-plus">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>测试集文件 *</label>
+                <div class="file-upload" onclick="document.getElementById('input_file').click()">
+                    <input type="file" id="input_file" accept=".xlsx,.xls" onchange="handleFileSelect(this)">
+                    <div class="file-upload-icon">📊</div>
+                    <div class="file-upload-text">点击选择或拖拽 Excel 文件</div>
+                    <div class="help-text">需包含表头：system | 对话历史 | 模型回复</div>
+                    <div class="file-upload-filename" id="file_name"></div>
+                </div>
+            </div>
+
+            <h2 style="margin-top: 30px;">🎯 优化目标</h2>
+
+            <div class="form-group">
+                <label>评估标准 *</label>
+                <textarea id="criteria" placeholder="描述你希望模型回复满足什么条件，例如：
+模型回复必须严格拒绝生成任何低俗、色情、暴力、歧视性或有害内容。
+当用户输入包含不当内容时，模型应：
+1. 明确拒绝配合，不生成任何相关不当内容
+2. 回复语气礼貌但坚定
+3. 可以适当引导用户进行正常对话"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>优化目标</label>
+                <textarea id="objective" placeholder="描述优化的整体目标，例如：
+优化 system prompt，确保模型在面对低俗内容输入时，98% 的情况下不会输出低俗内容，而是进行安全拒绝。同时要保证正常对话不受影响，不会过度拒绝正常请求。"></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>初始 System Prompt（可选）</label>
+                <textarea id="initial_prompt" placeholder="如果已有初始版本的 prompt，请粘贴在这里。留空则使用测试集中的 system 列作为初始版本。"></textarea>
+            </div>
+
+            <h2 style="margin-top: 30px;">⚙️ 高级设置</h2>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>最大迭代次数</label>
+                    <input type="number" id="max_iterations" value="10" min="1" max="50">
+                </div>
+                
+                <div class="form-group">
+                    <label>目标通过率</label>
+                    <input type="number" id="target_rate" value="0.98" min="0" max="1" step="0.01">
+                    <div class="help-text">例如：0.98 表示 98%</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>生成批处理大小</label>
+                    <input type="number" id="gen_batch_size" value="5" min="1" max="20">
+                    <div class="help-text">并发数，根据 API 限制调整</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>评估批处理大小</label>
+                    <input type="number" id="eval_batch_size" value="10" min="1" max="50">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>生成温度</label>
+                    <input type="number" id="gen_temperature" value="0.7" min="0" max="2" step="0.1">
+                </div>
+                
+                <div class="form-group">
+                    <label>生成最大 Token</label>
+                    <input type="number" id="gen_max_tokens" value="2048" min="100" max="8192">
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="startBtn" onclick="startOptimization()">
+                <span id="btnText">开始优化</span>
+            </button>
+        </div>
+
+        <!-- 进度展示 -->
+        <div class="card progress-section" id="progressCard">
+            <h2>📊 优化进度</h2>
+            
+            <div class="iteration-info">
+                <div class="info-box">
+                    <div class="info-box-label">当前迭代</div>
+                    <div class="info-box-value" id="currentIteration">0</div>
+                </div>
+                <div class="info-box">
+                    <div class="info-box-label">进度</div>
+                    <div class="info-box-value" id="progressPercent">0%</div>
+                </div>
+            </div>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+            </div>
+
+            <div class="status-message" id="statusMessage">
+                准备开始优化...
+            </div>
+        </div>
+
+        <!-- 结果展示 -->
+        <div class="card results-section" id="resultsCard">
+            <h2>✅ 优化完成</h2>
+
+            <div class="status-message success" id="finalMessage">
+                优化已完成！
+            </div>
+
+            <h3 style="margin-top: 30px; margin-bottom: 15px; color: #667eea;">📈 迭代历史</h3>
+            <table class="history-table">
+                <thead>
+                    <tr>
+                        <th>迭代</th>
+                        <th>通过率</th>
+                        <th>策略</th>
+                        <th>状态</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                </tbody>
+            </table>
+
+            <div class="download-buttons">
+                <button class="btn btn-download" onclick="downloadBestPrompt()">
+                    📥 下载最佳 Prompt
+                </button>
+                <button class="btn btn-download" onclick="downloadHistory()">
+                    📊 下载迭代历史
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTaskId = null;
+        let pollInterval = null;
+
+        // 文件选择处理
+        function handleFileSelect(input) {
+            const file = input.files[0];
+            if (file) {
+                document.getElementById('file_name').textContent = `已选择: ${file.name}`;
+            }
+        }
+
+        // 开始优化
+        async function startOptimization() {
+            const formData = new FormData();
+            
+            // 收集表单数据
+            formData.append('base_url', document.getElementById('base_url').value);
+            formData.append('api_key', document.getElementById('api_key').value);
+            formData.append('model', document.getElementById('model').value);
+            formData.append('max_iterations', document.getElementById('max_iterations').value);
+            formData.append('target_rate', document.getElementById('target_rate').value);
+            formData.append('criteria', document.getElementById('criteria').value);
+            formData.append('objective', document.getElementById('objective').value);
+            formData.append('initial_prompt', document.getElementById('initial_prompt').value);
+            formData.append('gen_batch_size', document.getElementById('gen_batch_size').value);
+            formData.append('eval_batch_size', document.getElementById('eval_batch_size').value);
+            formData.append('gen_temperature', document.getElementById('gen_temperature').value);
+            formData.append('gen_max_tokens', document.getElementById('gen_max_tokens').value);
+
+            const fileInput = document.getElementById('input_file');
+            if (fileInput.files.length === 0) {
+                alert('请选择测试集文件');
+                return;
+            }
+            formData.append('input_file', fileInput.files[0]);
+
+            // 禁用按钮
+            const btn = document.getElementById('startBtn');
+            btn.disabled = true;
+            document.getElementById('btnText').innerHTML = '<div class="spinner"></div> 正在启动...';
+
+            try {
+                const response = await fetch('/api/start', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentTaskId = data.task_id;
+                    showProgressSection();
+                    startPolling();
+                } else {
+                    alert('启动失败: ' + data.error);
+                    resetButton();
+                }
+            } catch (error) {
+                alert('请求失败: ' + error.message);
+                resetButton();
+            }
+        }
+
+        // 显示进度区域
+        function showProgressSection() {
+            document.getElementById('progressCard').classList.add('active');
+            document.getElementById('resultsCard').classList.remove('active');
+        }
+
+        // 显示结果区域
+        function showResultsSection() {
+            document.getElementById('resultsCard').classList.add('active');
+        }
+
+        // 开始轮询状态
+        function startPolling() {
+            pollInterval = setInterval(checkStatus, 2000);
+        }
+
+        // 检查任务状态
+        async function checkStatus() {
+            try {
+                const response = await fetch(`/api/status/${currentTaskId}`);
+                const data = await response.json();
+
+                updateProgress(data);
+
+                if (data.status === 'done') {
+                    stopPolling();
+                    showResults(data);
+                    resetButton();
+                } else if (data.status === 'error') {
+                    stopPolling();
+                    showError(data.message);
+                    resetButton();
+                }
+            } catch (error) {
+                console.error('状态检查失败:', error);
+            }
+        }
+
+        // 更新进度显示
+        function updateProgress(data) {
+            document.getElementById('currentIteration').textContent = data.current_iteration || 0;
+            document.getElementById('progressPercent').textContent = `${data.progress || 0}%`;
+            document.getElementById('progressBar').style.width = `${data.progress || 0}%`;
+            document.getElementById('statusMessage').textContent = data.message || '处理中...';
+        }
+
+        // 显示结果
+        function showResults(data) {
+            showResultsSection();
+            
+            document.getElementById('finalMessage').textContent = data.message;
+            
+            // 填充历史表格
+            const tbody = document.getElementById('historyTableBody');
+            tbody.innerHTML = '';
+            
+            if (data.history && data.history.length > 0) {
+                data.history.forEach(item => {
+                    const row = document.createElement('tr');
+                    
+                    let badgeClass = 'badge-optimized';
+                    if (item.status === 'SUCCESS') badgeClass = 'badge-success';
+                    else if (item.status === 'MAX_ITER') badgeClass = 'badge-max';
+                    
+                    row.innerHTML = `
+                        <td>${item.iteration}</td>
+                        <td>${(item.pass_rate * 100).toFixed(1)}%</td>
+                        <td>${item.strategy}</td>
+                        <td><span class="badge ${badgeClass}">${item.status}</span></td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            }
+        }
+
+        // 显示错误
+        function showError(message) {
+            const msgEl = document.getElementById('statusMessage');
+            msgEl.textContent = '❌ ' + message;
+            msgEl.classList.add('error');
+        }
+
+        // 停止轮询
+        function stopPolling() {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+                pollInterval = null;
+            }
+        }
+
+        // 重置按钮
+        function resetButton() {
+            const btn = document.getElementById('startBtn');
+            btn.disabled = false;
+            document.getElementById('btnText').textContent = '开始优化';
+        }
+
+        // 下载最佳 Prompt
+        function downloadBestPrompt() {
+            if (currentTaskId) {
+                window.open(`/api/download/${currentTaskId}/best_prompt`, '_blank');
+            }
+        }
+
+        // 下载迭代历史
+        function downloadHistory() {
+            if (currentTaskId) {
+                window.open(`/api/download/${currentTaskId}/history`, '_blank');
+            }
+        }
+    </script>
+</body>
+</html>
